@@ -1,0 +1,13 @@
+demo auto 2634 360 2274 16 {'SYN Flood': 320, 'UDP Flood': 360, 'ICMP Flood': 260, 'CC 攻击': 110, '端口扫描': 64, '疑似暴力破解': 40, '突发灌包': 640, '疑似大流量外泄': 480}
+normal_traffic auto 26 26 0 0 {}
+syn_flood auto 300 0 300 1 {'SYN Flood': 300}
+port_scan auto 80 0 80 8 {'端口扫描': 80}
+combined_findings auto 447 157 290 9 {'端口扫描': 150, 'SYN Flood': 140}
+syn_flood manual 300 0 300 1 {'SYN Flood': 300}
+syn_flood manual 300 300 0 1 {'SYN Flood': 300}
+syn_flood auto 300 300 0 1 {}
+port_scan auto 80 40 40 0 {'速率限制': 40}
+normal_traffic auto 26 18 8 0 {'协议过滤': 8}
+normal_traffic auto 26 18 8 0 {'载荷指纹': 8}
+normal_traffic auto 26 6 20 0 {'黑名单': 20}
+PASS

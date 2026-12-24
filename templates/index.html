@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlowGuard · 流量清洗平台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#192940;font:14px "Microsoft YaHei",sans-serif}header{background:#10243c;color:white}nav,main{width:min(1240px,95%);margin:auto}nav,.row,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{height:68px}nav b{font: bold 22px Arial}nav span{border-left:1px solid #456077;padding-left:16px}small,label,.muted{color:#64768c;font-size:13px}nav small{color:#abc1d6;margin-left:auto}main{padding:22px 0}.box,details{background:white;border:1px solid #dfe6ef;border-radius:12px;padding:18px;margin-bottom:14px;min-width:0}h2{font-size:16px;margin:0}button,select,input,a{font:inherit;border:1px solid #d3deea;border-radius:7px;padding:9px 13px;background:white;color:inherit;max-width:100%}button,a,summary{cursor:pointer}button:hover,a:hover{border-color:#00897e}button:disabled{opacity:.45;cursor:default}.go{background:#007e72;color:white;border-color:#007e72}.red{color:#c44933}a{text-decoration:none;font-size:13px}.bar{justify-content:space-between}.grid{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}.chart{grid-template-columns:1.9fr 1fr}.num{font:bold 30px Arial;margin:9px 0 3px;font-variant-numeric:tabular-nums}.tag{color:#007468;background:#e1f6f1;border-radius:16px;padding:5px 12px}.rail{height:9px;border-radius:5px;background:#edf1f6;overflow:hidden;margin:9px 0 15px}.rail div{height:100%;background:#0b998a}canvas{width:100%;height:188px;display:block;margin-top:10px}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:12px 10px;border-bottom:1px solid #edf1f5;font-size:13px}th{background:#f6f8fb;color:#526881}td:first-child{font-family:monospace}.scroll{overflow:auto;max-height:330px;margin-top:14px}.opts input:not([type=checkbox]){display:block;width:100%;margin-top:6px}.opts{margin-top:15px}#source{max-width:340px}#manual{background:#fff5e8;padding:10px;margin:10px 0}summary{color:#445974}#msg{color:#bf402d}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}footer{margin:18px 0} @media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.chart{grid-template-columns:1fr}nav small{display:none}}
+</style>
+<header><nav><svg width="32" height="36" viewBox="0 0 32 36"><path fill="#19c6ac" d="M16 1L31 7V18Q29 29 16 35Q3 29 1 18V7Z"/><path fill="none" stroke="white" stroke-width="2.5" d="M4 18H10L14 10L18 25L22 16H28"/></svg><b>FlowGuard</b><span>数据流量清洗平台</span><small>本地分析　 /　 IPv4　 /　 1 秒窗口</small></nav></header>
+<main><section class="box"><div class="bar"><div class="row"><select id="source" onchange="pick()">{% for f in files %}<option value="{{f}}">{{'八类异常混合演示' if f=='demo.pcap' else f}}</option>{% endfor %}<option value="upload">导入本地 PCAP / PCAPNG</option>{% for key,i in ifaces.items() %}<option value="nic-{{key}}">镜像采集 · {{i.name}} ({{i.ip}})</option>{% endfor %}</select><input hidden type="file" id="file"><select id="speed"><option value="1">原速</option><option value="5">5 倍速</option><option value="20">20 倍速</option></select><select id="mode"><option value="auto">自动清洗</option><option value="manual">手动确认</option></select></div><div class="row"><button id="start" class="go" onclick="act('start')">▶　开始监测</button><button id="stop" onclick="act('stop')">停止</button></div></div><div style="margin-top:14px" class="row"><label><input id="gre" type="checkbox"> 启用 GRE 回注</label><small>仅限内置演示 · SEED 隔离网络 · 仅传送放行的两组业务流</small></div><div id="msg"></div></section>
+<details><summary>检测阈值与清洗策略　<small>修改后在下次启动时生效</small></summary><div class="grid opts">{% for k,v in limits.items() %}<label>{{k}} / 秒<input type="number" min="1" data-k="{{k}}" value="{{v}}"></label>{% endfor %}
+<label>内网 CIDR<input id="lan" value="10.0.0.0/8"></label><label>源 IP 白名单<input id="white" placeholder="英文逗号分隔"></label><label>源 IP 黑名单<input id="black" placeholder="英文逗号分隔"></label><label>载荷指纹<input id="finger" placeholder="UTF-8 子串"></label><label>每对地址限速（包/秒，0 关闭）<input type="number" id="rate" value="0"></label><label>过滤协议<br>{% for p in ['TCP','UDP','ICMP'] %}<input type="checkbox" value="{{p}}">{{p}}{% endfor %}</label></div><p class="muted">扫描按不同目的端口数，外泄按字节数，其他按包数。白名单优先，保留告警。手动模式最多暂存 20,000 包，超出部分自动拦截。</p></details>
+<div class="bar" style="margin:20px 0 14px"><div class="row"><h2>监测概览</h2><span id="status" class="tag">待启动</span></div><small id="run"></small></div>
+<div class="grid">{% for id,title,unit in [('pps','包速率','包 / 秒'),('bps','字节速率','B / 秒'),('cps','新连接尝试','SYN 四元组 / 秒'),('events','累计告警','条 · 按窗口计')] %}<div class="box"><label>{{title}}</label><div class="num" id="{{id}}">0</div><small>{{unit}}</small></div>{% endfor %}</div>
+<div class="grid chart"><div class="box"><div class="bar"><h2>流量趋势</h2><small><i class="dot" style="background:#008b80"></i>采集　<i class="dot" style="background:#ed8050"></i>命中策略　 包 / 秒</small></div><canvas></canvas></div><div class="box"><div class="bar"><h2>协议占比</h2><small>最近一秒</small></div><div id="proto" style="margin-top:16px"></div></div></div>
+<section class="box"><div class="bar"><h2>清洗结果</h2><div class="row"><a href="/download/clean.pcap">↓ 放行包</a><a href="/download/blocked.pcap">↓ 拦截包</a><a href="/download/audit.jsonl">↓ 审计日志</a></div></div><div id="totals" style="margin-top:14px"></div><div id="manual" hidden>待审报文　<button class="red" onclick="act('drop')">全部拦截</button> <button onclick="act('pass')">全部放行</button></div><p class="muted" id="reasons"></p></section>
+<section class="box" hidden id="tunnel"><div class="bar"><h2>GRE 回注验证</h2><div class="row"><a href="/download/gre-wire.pcap">↓ GRE 链路包</a><a href="/download/delivered.pcap">↓ 业务端收包</a></div></div>
+<p class="muted">清洗出口 172.30.47.1　→　GRE 隧道　→　边界路由 172.30.47.2　→　业务端 10.0.0.10 / 10.0.0.53</p>
+<div id="delivery"></div><div id="issue" class="red"></div></section>
+<section class="box"><div class="bar"><h2>异常告警</h2><small>最近 100 条 · 抓包本地时间 · 窗口起点</small></div><div class="scroll"><table><thead><tr><th>时间</th><th>类型</th><th>源地址</th><th>目的地址</th><th>实测 / 阈值</th><th>包数</th><th>字节数</th></tr></thead><tbody></tbody></table></div></section>
+<footer class="muted">镜像采集只处理副本。GRE 仅用于隔离演示。检测结果供复核，放行包保存到本地 PCAP。</footer></main>
+<script>
+const $=id=>document.getElementById(id),val=id=>$(id).value,fmt=n=>(n||0).toLocaleString()
+function pick(){$('gre').disabled=val('source')!='demo.pcap';if($('gre').disabled)$('gre').checked=false;$('file').hidden=val('source')!='upload';$('speed').disabled=val('source').startsWith('nic-')}
+async function act(action){
+let x={action,gre:$('gre').checked,limits:{},manual:val('mode')=='manual',deny:[...document.querySelectorAll('.opts input:checked')].map(i=>i.value)}
+for(let k of ['source','speed','white','black','lan','finger','rate'])x[k]=val(k)
+document.querySelectorAll('[data-k]').forEach(i=>x.limits[i.dataset.k]=i.value)
+let f=new FormData();f.append('data',JSON.stringify(x));if(action=='start'&&x.source=='upload'){if(!$('file').files.length)return alert('请选择文件');f.append('file',$('file').files[0])}
+let r=await fetch('/control',{method:'POST',headers:{'X-Flow':'local'},body:f})
+$('msg').textContent=r.ok?'':r.status==413?'文件超过 128 MB':(await r.json()).error
+refresh()}
+function draw(h){
+let c=document.querySelector('canvas'),w=c.clientWidth,g=c.getContext('2d');c.width=w*2;c.height=376;g.scale(2,2);g.font='11px Arial';let max=Math.max(4,...h.map(a=>a.pps)),X=i=>42+i*(w-60)/Math.max(19,h.length-1),Y=n=>158-n*143/max
+for(let i=0;i<=4;i++){let n=max*i/4;g.fillStyle='#708399';g.fillText(Math.round(n),1,Y(n)+4);g.fillStyle='#e8eff5';g.fillRect(42,Y(n),w-50,1)}
+h.forEach((a,i)=>{if(i%Math.ceil(Math.max(20,h.length)*75/w)==0){g.fillStyle='#708399';g.fillText(a.t,X(i)-20,181)}})
+for(let [k,color] of [['pps','#008b80'],['bad','#ed8050']]){
+g.strokeStyle=g.fillStyle=color;g.lineWidth=2;g.beginPath();h.forEach((a,i)=>g.lineTo(X(i),Y(a[k])));g.stroke();h.forEach((a,i)=>{g.beginPath();g.arc(X(i),Y(a[k]),2.4,0,7);g.fill()})}}
+async function refresh(){
+let s=await (await fetch('/state',{cache:'no-store'})).json(),h=s.history||[],a=h.at(-1)||{}
+draw(h);$('tunnel').hidden=!s.gre
+if(s.gre){
+let g=s.gre
+$('delivery').textContent=['业务端已收 '+g.confirmed+' 包','其中 UDP 应用已收 '+g.udp+' 条','非演示业务 '+g.excluded+' 包','未确认 '+g.unconfirmed+' 包'].join('　　 ')
+$('issue').textContent=g.error
+}$('start').disabled=s.status=='运行中'||!!s.pending;$('stop').disabled=s.status!='运行中'
+$('status').textContent=s.status||'待启动';$('run').textContent=s.id?[s.source,s.manual?'手动':'自动',s.id].join('　 /　 '):''
+for(let k of ['pps','bps','cps'])$(k).textContent=fmt(a[k])
+$('events').textContent=fmt(s.events);$('manual').hidden=!s.pending
+$('proto').innerHTML=['TCP','UDP','ICMP','其他'].map((k,i)=>{let p=((a.proto?.[k]||0)*100/(a.pps||1)).toFixed(1);return '<div class="bar">'+k+'<b>'+p+'%</b></div><div class="rail"><div style="width:'+p+'%;background:'+['#008b80','#5486dd','#ec975b','#9caec3'][i]+'"></div></div>'}).join('')
+$('totals').textContent=['采集 '+fmt(s.total),'放行 '+fmt(s.passed),'拦截 '+fmt(s.dropped),'待审 '+fmt(s.pending),'采集队列丢弃 '+fmt(s.lost)].join('　　 ')
+$('reasons').textContent=Object.entries(s.reasons||{}).map(([k,v])=>k+' × '+v).join('　 ·　 ')
+document.querySelector('tbody').innerHTML=(s.alerts||[]).map(r=>'<tr><td>'+r.time+'</td><td class="red">'+r.kind+'</td><td>'+r.src+'</td><td>'+r.dst+'</td><td>'+r.value+' / '+r.threshold+' '+r.unit+'</td><td>'+r.count+'</td><td>'+fmt(r.size)+'</td></tr>').join('')||'<tr><td colspan="7">暂无告警</td></tr>'}
+refresh();setInterval(refresh,650)
+</script></html>

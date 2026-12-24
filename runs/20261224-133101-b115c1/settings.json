@@ -1,0 +1,23 @@
+{
+  "action": "start",
+  "gre": true,
+  "limits": {
+    "SYN Flood": "80",
+    "UDP Flood": "100",
+    "ICMP Flood": "80",
+    "CC 攻击": "30",
+    "端口扫描": "10",
+    "疑似暴力破解": "12",
+    "突发灌包": "300",
+    "疑似大流量外泄": "250000"
+  },
+  "manual": false,
+  "deny": [],
+  "source": "demo.pcap",
+  "speed": "5",
+  "white": "",
+  "black": "",
+  "lan": "10.0.0.0/8",
+  "finger": "",
+  "rate": "0"
+}

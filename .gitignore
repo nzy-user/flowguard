@@ -1,0 +1,13 @@
+.gre-local.json
+.env*
+*.tmp
+__pycache__/
+*.py[cod]
+.venv/
+imports/
+runs/*
+!runs/20261224-133101-b115c1/
+*.pcapng
+*.pcap
+!demo.pcap
+!runs/20261224-133101-b115c1/*.pcap
