@@ -1,12 +1,16 @@
 # FlowGuard 数据流量清洗平台
 
+**[打开在线演示](https://nzy-user.github.io/flowguard/)**　无需安装，点击「开始监测」即可回放。
+
+在线版由 GitHub Pages 托管。浏览器直接解析内置样本或你选择的传统以太网 PCAP（最多 16 MiB、5 万包、1 小时），支持阈值调整、手动审核与结果下载。自选文件不上传。GRE 区域展示已完成的实验抓包。实时网卡采集、PCAPNG 和真实 GRE 回注需使用本地版。
+
 FlowGuard 使用 Python、Scapy 和 Flask 实现秒级流量监测、八类异常检测、手动与自动清洗。内置离线演示可独立运行。可选的 GRE 实验在 SEED Ubuntu 虚拟机中验证合法报文送达。
 
 ![FlowGuard 控制台](dashboard.png)
 
 [GRE 回注演示与验证](GRE.md) · [示例抓包与审计日志](runs/20261224-133101-b115c1)
 
-## 快速启动
+## 本地完整版快速启动
 
 ```bash
 python -m pip install -r requirements.txt
@@ -15,7 +19,7 @@ python app.py
 
 打开 http://127.0.0.1:18765/ ，选择内置演示并开始监测。需要公开样本时运行 `python fetch_samples.py`。Windows 路径和 VMware 参数按实验环境设置，换机前请核对。执行 `python check_gre.py` 可离线校验随仓库提供的示例结果。
 
-## 运行与演示
+## 本地运行与演示
 
 本机双击 start.bat，浏览器访问 http://127.0.0.1:18765 。已启动时直接访问。新环境先安装 Python 3.11 或更高版本，在项目目录执行 python -m pip install -r requirements.txt 。Windows 实时采集需要 Npcap，离线演示无需镜像端口。实测环境为 Windows、Python 3.13.9。
 
